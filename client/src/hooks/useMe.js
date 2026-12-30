@@ -77,12 +77,18 @@ export function useLogout() {
   });
 }
 
-/** GET /api/auth/providers — used by LoginPage to decide which buttons to render. */
+/**
+ * GET /api/auth/providers — used by LoginPage to decide which buttons to render.
+ *
+ * Not cached forever: the server leaves out an identity provider it can't reach
+ * and looks for it again on each call, so coming back to an open login page is
+ * enough to make its button reappear.
+ */
 export function useAuthProviders() {
   return useQuery({
     queryKey: ["auth", "providers"],
     queryFn: () => api.get("/auth/providers"),
-    staleTime: Infinity,
+    refetchOnWindowFocus: true,
   });
 }
 

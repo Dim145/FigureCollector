@@ -30,6 +30,11 @@ scripts (`infrastructure/embed-worker/embed_index.py` +
 Local username/password sign-in (Argon2id) is always available; OIDC providers
 appear automatically once their credentials are set.
 
+A provider whose issuer can't be reached is left off the login page, then looked
+up again each time someone opens that page or signs in (at most once every
+10 seconds). An identity provider that starts after FigureCollector therefore
+needs no restart.
+
 | Variable | Default | What |
 |---|---|---|
 | `ALLOW_LOCAL_SIGNUP` | `true` | Allow self-service account creation. Set `false` for an OIDC-only (or invite-by-admin) instance. |

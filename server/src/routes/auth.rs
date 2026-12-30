@@ -160,7 +160,7 @@ async fn login_oidc_redirect(
         return Err(AppError::Forbidden);
     }
 
-    let provider = state.oidc.get(&provider_id).ok_or(AppError::NotFound)?;
+    let provider = state.oidc.get(&provider_id).await?;
 
     let (url, pending) = oidc::build_auth_request(&provider, "/");
     session
@@ -176,7 +176,7 @@ async fn oidc_callback(
     Query(q): Query<OidcCallbackQuery>,
     session: Session,
 ) -> AppResult<Response> {
-    let provider = state.oidc.get(&provider_id).ok_or(AppError::NotFound)?;
+    let provider = state.oidc.get(&provider_id).await?;
 
     if let Some(err) = q.error {
         tracing::warn!(
@@ -280,6 +280,7 @@ async fn providers(State(state): State<AppState>) -> Json<ProvidersResponse> {
         oidc: state
             .oidc
             .list()
+            .await
             .into_iter()
             .map(|(id, display_name)| ProviderOidc { id, display_name })
             .collect(),

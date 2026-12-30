@@ -107,12 +107,17 @@ async fn main() -> anyhow::Result<()> {
         ))
         .build()?;
 
-    let oidc = OidcRegistry::build(
+    let oidc = OidcRegistry::new(
         &config.auth.oidc_providers,
         &config.auth.oidc_redirect_base,
         &http_client,
-    )
-    .await;
+    );
+    // Discover the providers ahead of the first login, without holding up the
+    // boot: one that is down now is retried when it is next needed.
+    {
+        let oidc = oidc.clone();
+        tokio::spawn(async move { oidc.list().await });
+    }
 
     let (pool, db) = db::connect_and_migrate(&config).await?;
     let session_layer = auth::sessions::build(&pool, config.cookie_secure).await?;
