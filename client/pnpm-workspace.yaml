@@ -11,15 +11,16 @@ minimumReleaseAge: 10080
 overrides:
   # Security floor: workbox-build 7.4.1 (latest) still asks for glob ^11, whose
   # glob/minimatch carry GHSA-3g3m-2fjr-6pw4 + GHSA-g3hv-75wg-m249 (fixed only in
-  # glob 14 / minimatch 11). workbox-build only calls globSync(), unchanged in
+  # glob 14 / minimatch 11); glob itself needs 14.0.6 for GHSA-c6wh-w8c3-cv3g and
+  # GHSA-qxr8-q827-836c. workbox-build only calls globSync(), unchanged in
   # glob 14 — the generated precache manifest is byte-identical. Drop once
-  # workbox-build moves to glob >=14.0.2.
-  workbox-build>glob: ^14.0.4
+  # workbox-build moves to glob >=14.0.6.
+  workbox-build>glob: ^14.0.6
   # Same advisory (GHSA-g3hv-75wg-m249) via ESLint: under the 7-day cooldown
   # eslint resolves to 10.14, whose config-array still asks for minimatch 10
   # (10.15 moved to 11). Dev-only tooling; drop once eslint >=10.15 is mature.
-  eslint>minimatch: ^11.0.1
-  "@eslint/config-array>minimatch": ^11.0.1
+  eslint>minimatch: ^11.0.8
+  "@eslint/config-array>minimatch": ^11.0.8
 
 peerDependencyRules:
   allowedVersions:

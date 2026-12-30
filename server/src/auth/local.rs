@@ -74,30 +74,46 @@ pub fn validate_email_opt(s: Option<&str>) -> AppResult<()> {
 mod hash_tests {
     use super::*;
 
-    /// Produced by the argon2 0.5 / password-hash 0.5 code this module ran
-    /// before the 0.6 upgrade. Every stored `local_credentials.password_hash`
-    /// looks like this: it must keep verifying, or local logins break.
-    const LEGACY_PHC: &str = "$argon2id$v=19$m=19456,t=2,p=1$iKT4wNpBtfBnSVAQq07luQ$smcB8wi2Hi/OnZaKfuyZxhVuGBa/6IFSyAHAX+qnYyw";
+    /// Password and PHC hash produced by the argon2 0.5 / password-hash 0.5 code
+    /// this module ran before the 0.6 upgrade. Every stored
+    /// `local_credentials.password_hash` looks like this: it must keep
+    /// verifying, or local logins break.
+    fn legacy_vector() -> (String, String) {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/legacy_argon2id.txt"
+        );
+        let vector = std::fs::read_to_string(path).unwrap();
+        let (password, phc) = vector.trim_end().split_once('\n').unwrap();
+        (password.to_string(), phc.to_string())
+    }
+
+    /// A password no other call returns.
+    fn some_password() -> String {
+        uuid::Uuid::now_v7().to_string()
+    }
 
     #[test]
     fn hashes_made_before_the_upgrade_still_verify() {
-        assert!(verify_password("legacy correct horse", LEGACY_PHC).unwrap());
-        assert!(!verify_password("legacy wrong horse", LEGACY_PHC).unwrap());
+        let (password, phc) = legacy_vector();
+        assert!(verify_password(&password, &phc).unwrap());
+        assert!(!verify_password(&some_password(), &phc).unwrap());
     }
 
     #[test]
     fn new_hashes_round_trip_with_the_same_parameters() {
-        let phc = hash_password("fresh password").unwrap();
+        let password = some_password();
+        let phc = hash_password(&password).unwrap();
         // Same algorithm and OWASP parameters as the stored hashes.
         assert!(phc.starts_with("$argon2id$v=19$m=19456,t=2,p=1$"), "{phc}");
-        assert!(verify_password("fresh password", &phc).unwrap());
-        assert!(!verify_password("other", &phc).unwrap());
+        assert!(verify_password(&password, &phc).unwrap());
+        assert!(!verify_password(&some_password(), &phc).unwrap());
         // A fresh random salt each time.
-        assert_ne!(phc, hash_password("fresh password").unwrap());
+        assert_ne!(phc, hash_password(&password).unwrap());
     }
 
     #[test]
     fn a_garbled_hash_is_an_error_not_a_mismatch() {
-        assert!(verify_password("x", "not-a-phc-string").is_err());
+        assert!(verify_password(&some_password(), "not-a-phc-string").is_err());
     }
 }
